@@ -151,7 +151,7 @@ function Flag({ flag, code }: { flag?: string; code: string }) {
     )
   }
   return (
-    <span className="flag" aria-hidden="true">
+    <span className="flag flag-emoji" aria-hidden="true">
       {emoji}
     </span>
   )

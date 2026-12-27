@@ -322,6 +322,15 @@ html[dir='rtl'] .chevron {
   font-weight: 700;
 }
 
+/* Currency flag emoji styling */
+.flag-emoji {
+  width: 1em;
+  height: 1em;
+  margin-right: 4px;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+
 .menu {
   position: absolute;
   top: calc(100% + 10px);
@@ -437,6 +446,11 @@ html[dir='rtl'] .chevron {
   color: var(--color-muted);
   font-size: 12px;
   font-weight: 300;
+}
+
+.updated span {
+  color: var(--color-accent);
+  font-weight: 600;
 }
 
 .notice {

@@ -1,5 +1,6 @@
 import type { Currency } from '../api/types'
 import { CurrencySelect } from './CurrencySelect'
+import { sanitizeAmountInput } from '../lib/money'
 
 type AmountFieldProps = {
   label: string
@@ -30,13 +31,23 @@ export function AmountField({
   onAmountChange,
   onCurrencyChange,
 }: AmountFieldProps) {
+  const isToman = selected.code === 'IRT' || selected.code === 'IRR'
+
+  // Sanitize the input value to always use English digits
+  const sanitizedValue = sanitizeAmountInput(value)
+
+  // For display: add Toman suffix for Iranian currencies in read-only mode
+  const displayValue = readOnly && isToman
+    ? `${sanitizedValue} تومان`
+    : sanitizedValue
+
   return (
     <div className={pending ? 'field is-pending' : 'field'}>
       <label className="field-label">
         <span className="sr-only">{label}</span>
         {readOnly ? (
           <output className="amount" dir="rtl" aria-live="polite">
-            {value}
+            {displayValue}
           </output>
         ) : (
           <input
@@ -45,9 +56,9 @@ export function AmountField({
             inputMode="decimal"
             autoComplete="off"
             spellCheck={false}
-            value={value}
+            value={sanitizedValue}
             aria-label={label}
-            onChange={(event) => onAmountChange?.(event.target.value)}
+            onChange={(event) => onAmountChange?.(sanitizeAmountInput(event.target.value))}
           />
         )}
       </label>
