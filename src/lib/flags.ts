@@ -1,5 +1,5 @@
 export const CURRENCY_COUNTRY: Record<string, string> = {
-  // Currencies currently supported by NetArz
+  // Currencies currently supported by EZRate
   USD: 'us',
   AED: 'ae',
   EUR: 'eu',
@@ -36,7 +36,7 @@ export const CURRENCY_COUNTRY: Record<string, string> = {
   TJS: 'tj',
   IRT: 'ir',
   IRR: 'ir',
-  // Common currencies that NetArz may add later
+  // Common currencies that EZRate may add later
   NZD: 'nz',
   ZAR: 'za',
   BRL: 'br',

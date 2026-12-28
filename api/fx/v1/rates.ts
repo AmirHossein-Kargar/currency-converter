@@ -1,7 +1,7 @@
-import { proxyNetArz } from '../../../server/netarz.ts'
+import { proxyEzRate } from '../../../server/ezrate.ts'
 
 export default {
   fetch(request: Request) {
-    return proxyNetArz(request, '/v1/rates')
+    return proxyEzRate(request, '/v1/rates')
   },
 }

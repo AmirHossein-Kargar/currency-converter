@@ -31,14 +31,14 @@ export function AmountField({
   onAmountChange,
   onCurrencyChange,
 }: AmountFieldProps) {
-  const isToman = selected.code === 'IRT' || selected.code === 'IRR'
+  const quoteSuffix = selected.code === 'IRT' ? 'تومان' : selected.code === 'IRR' ? 'ریال' : null
 
   // Sanitize the input value to always use English digits
   const sanitizedValue = value === '—' ? value : sanitizeAmountInput(value)
 
-  // For display: add Toman suffix for Iranian currencies in read-only mode
-  const displayValue = readOnly && isToman
-    ? `${sanitizedValue} تومان`
+  // For display: add the Toman/Rial suffix for Iranian currencies in read-only mode
+  const displayValue = readOnly && quoteSuffix
+    ? `${sanitizedValue} ${quoteSuffix}`
     : sanitizedValue
 
   return (

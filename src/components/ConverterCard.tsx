@@ -156,7 +156,7 @@ function Updated({
     <p className="updated">
       آخرین به‌روزرسانی: {formatUpdated(meta.asOf)}
       {delayed ? `  ·  تأخیر ${formatRate(meta.delayedMinutes ?? 0, 'IRT')} دقیقه` : null}
-      <span>  ·  نت‌ارز</span>
+      <span>  ·  EZRate</span>
     </p>
   )
 }

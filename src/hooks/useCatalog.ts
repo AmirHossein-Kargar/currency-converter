@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { fetchCurrencies, isAbortError, NetArzError } from '../api/client'
+import { fetchCurrencies, isAbortError, EzRateError } from '../api/client'
 import type { Currency } from '../api/types'
 
 const PINNED = ['USD', 'IRT', 'EUR', 'AED', 'GBP', 'TRY', 'SAR', 'IRR']
@@ -31,7 +31,7 @@ export function useCatalog(): CatalogState {
       .catch((reason: unknown) => {
         if (isAbortError(reason)) return
         setStatus('error')
-        setError(reason instanceof NetArzError ? reason.message : 'فهرست ارزها دریافت نشد.')
+        setError(reason instanceof EzRateError ? reason.message : 'فهرست ارزها دریافت نشد.')
       })
 
     return () => controller.abort()

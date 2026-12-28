@@ -9,7 +9,7 @@ export default function App() {
         <main>
           <ConverterCard />
         </main>
-        <p className="disclaimer">نرخ‌ها اطلاع‌رسانی‌اند. نت‌ارز این ارزها را معامله نمی‌کند.</p>
+        <p className="disclaimer">نرخ‌ها اطلاع‌رسانی‌اند و مبنای معامله نیستند.</p>
       </div>
     </div>
   )

@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
-import { convertCurrency, isAbortError, NetArzError } from '../api/client'
+import { convertCurrency, isAbortError, EzRateError } from '../api/client'
 import type { ConvertResult, RateMeta } from '../api/types'
 import { parseAmount } from '../lib/money'
 
-const REFRESH_MS = 5 * 60 * 1000
+const REFRESH_MS = 30 * 60 * 1000
 
 export type ConversionView = {
   status: 'idle' | 'loading' | 'ready' | 'invalid' | 'error'
@@ -61,7 +61,7 @@ export function useConversion(from: string, to: string, amountText: string): Con
           if (isAbortError(reason)) return
           setStatus('error')
           setResult(null)
-          setError(reason instanceof NetArzError ? reason.message : 'تبدیل انجام نشد.')
+          setError(reason instanceof EzRateError ? reason.message : 'تبدیل انجام نشد.')
         })
     }, 280)
 

@@ -1,12 +1,12 @@
 import type { ApiFailure, ConvertResult, Currency, RateMeta, RateSide } from './types'
 
-export class NetArzError extends Error {
+export class EzRateError extends Error {
   readonly code: string
   readonly status: number
 
   constructor(failure: ApiFailure) {
     super(failure.message)
-    this.name = 'NetArzError'
+    this.name = 'EzRateError'
     this.code = failure.code
     this.status = failure.status
   }
@@ -32,7 +32,7 @@ async function request(path: string, signal?: AbortSignal): Promise<Envelope> {
     })
   } catch (error) {
     if (isAbortError(error)) throw error
-    throw new NetArzError({
+    throw new EzRateError({
       code: 'network_error',
       message: 'ارتباط با سرویس نرخ برقرار نشد.',
       status: 0,
@@ -41,16 +41,16 @@ async function request(path: string, signal?: AbortSignal): Promise<Envelope> {
 
   const body = (await response.json().catch(() => null)) as Envelope | null
   if (!response.ok) {
-    throw new NetArzError({
+    throw new EzRateError({
       code: body?.error?.code ?? 'request_failed',
       message: body?.error?.message ?? fallbackMessage(response.status),
       status: body?.error?.status ?? response.status,
     })
   }
   if (!body) {
-    throw new NetArzError({
+    throw new EzRateError({
       code: 'invalid_response',
-      message: 'پاسخ نامعتبر از سرویس نرخ ارز دریافت شد.',
+      message: 'پاسخ نامعتبر از سرویس EZRate دریافت شد.',
       status: response.status,
     })
   }
@@ -66,9 +66,9 @@ export async function fetchCurrencies(signal?: AbortSignal): Promise<Currency[]>
     return currency ? [currency] : []
   })
   if (currencies.length === 0) {
-    throw new NetArzError({
+    throw new EzRateError({
       code: 'invalid_response',
-      message: 'فهرست ارزها از سرویس نرخ ارز دریافت نشد.',
+      message: 'فهرست ارزها از سرویس EZRate دریافت نشد.',
       status: 502,
     })
   }
@@ -88,7 +88,7 @@ export async function convertCurrency(
   const body = await request(`/convert?${params.toString()}`, signal)
   const result = toConvertResult(body.data)
   if (!result) {
-    throw new NetArzError({
+    throw new EzRateError({
       code: 'invalid_response',
       message: 'پاسخ تبدیل ارز ناقص بود.',
       status: 502,
@@ -105,21 +105,27 @@ function fallbackMessage(status: number) {
   if (status === 429) return 'محدودیت درخواست سرویس نرخ ارز. لطفاً کمی بعد دوباره تلاش کنید.'
   if (status === 401 || status === 403) return 'دسترسی به سرویس نرخ ارز مجاز نیست.'
   if (status >= 500) return 'سرویس نرخ ارز موقتاً در دسترس نیست.'
-  return 'دریافت نرخ از نت‌ارز ناموفق بود.'
+  return 'دریافت نرخ از EZRate ناموفق بود.'
 }
 
 function toCurrency(value: unknown): Currency | null {
   if (!value || typeof value !== 'object') return null
   const row = value as Record<string, unknown>
   if (typeof row.code !== 'string' || row.code.length === 0) return null
+  const nameEn =
+    typeof row.nameEn === 'string'
+      ? row.nameEn
+      : typeof row.name_en === 'string'
+        ? row.name_en
+        : undefined
   return {
     code: row.code.toUpperCase(),
     name: typeof row.name === 'string' && row.name.length > 0 ? row.name : row.code.toUpperCase(),
-    nameEn: typeof row.name_en === 'string' ? row.name_en : undefined,
+    nameEn,
     symbol: typeof row.symbol === 'string' ? row.symbol : undefined,
     flag: typeof row.flag === 'string' ? row.flag : undefined,
     unit: typeof row.unit === 'number' ? row.unit : undefined,
-    proOnly: row.pro_only === true,
+    proOnly: row.proOnly === true || row.pro_only === true,
   }
 }
 
@@ -162,13 +168,37 @@ function toMeta(value: unknown): RateMeta {
   if (!value || typeof value !== 'object') return {}
   const row = value as Record<string, unknown>
   return {
-    asOf: typeof row.as_of === 'string' ? row.as_of : undefined,
-    delayedMinutes: typeof row.delayed_minutes === 'number' ? row.delayed_minutes : undefined,
-    isDelayed: typeof row.is_delayed === 'boolean' ? row.is_delayed : undefined,
+    asOf:
+      typeof row.asOf === 'string'
+        ? row.asOf
+        : typeof row.as_of === 'string'
+          ? row.as_of
+          : undefined,
+    delayedMinutes:
+      typeof row.delayedMinutes === 'number'
+        ? row.delayedMinutes
+        : typeof row.delayed_minutes === 'number'
+          ? row.delayed_minutes
+          : undefined,
+    isDelayed:
+      typeof row.isDelayed === 'boolean'
+        ? row.isDelayed
+        : typeof row.is_delayed === 'boolean'
+          ? row.is_delayed
+          : undefined,
     plan: typeof row.plan === 'string' ? row.plan : undefined,
     refreshIntervalMinutes:
-      typeof row.refresh_interval_minutes === 'number' ? row.refresh_interval_minutes : undefined,
-    usdIrt: typeof row.usd_irt === 'number' ? row.usd_irt : undefined,
+      typeof row.refreshIntervalMinutes === 'number'
+        ? row.refreshIntervalMinutes
+        : typeof row.refresh_interval_minutes === 'number'
+          ? row.refresh_interval_minutes
+          : undefined,
+    usdIrt:
+      typeof row.usdIrt === 'number'
+        ? row.usdIrt
+        : typeof row.usd_irt === 'number'
+          ? row.usd_irt
+          : undefined,
     source: typeof row.source === 'string' ? row.source : undefined,
   }
 }
