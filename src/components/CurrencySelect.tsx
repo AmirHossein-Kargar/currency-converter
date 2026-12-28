@@ -1,6 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { Currency } from '../api/types'
-import { flagEmoji } from '../lib/money'
 
 type CurrencySelectProps = {
   label: string
@@ -142,17 +141,32 @@ export function CurrencySelect({
 }
 
 function Flag({ flag, code }: { flag?: string; code: string }) {
-  const emoji = flagEmoji(flag)
-  if (!emoji) {
-    return (
-      <span className="flag flag-fallback" aria-hidden="true">
-        {code.slice(0, 1)}
-      </span>
-    )
-  }
+  const imgRef = useRef<HTMLImageElement>(null)
+
+  useEffect(() => {
+    if (imgRef.current) {
+      imgRef.current.onload = () => {}
+      imgRef.current.onerror = () => {}
+    }
+  }, [flag, code])
+
+  const flagSource = flag
+    ?.toLowerCase()
+    .trim()
+    ?.includes(' ')
+      ? `https://flagcdn.com/w20/${flag.trim().toLowerCase()}.svg`
+      : `https://flagcdn.com/w20/${flag?.toLowerCase()}.svg`
+
   return (
-    <span className="flag flag-emoji" aria-hidden="true">
-      {emoji}
+    <span className="flag flag-svg" aria-hidden="true">
+      <img
+        ref={imgRef}
+        src={flagSource || 'https://flagcdn.com/w20/unknown.svg'}
+        alt={flag ? `${flag} flag` : 'flag'}
+        width={20}
+        height={14}
+        loading="lazy"
+      />
     </span>
   )
 }

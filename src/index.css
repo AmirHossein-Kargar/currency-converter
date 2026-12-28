@@ -331,6 +331,15 @@ html[dir='rtl'] .chevron {
   flex-shrink: 0;
 }
 
+/* SVG flag styling */
+.flag-svg img {
+  width: 1em;
+  height: 14px;
+  object-fit: contain;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+
 .menu {
   position: absolute;
   top: calc(100% + 10px);
