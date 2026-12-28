@@ -1,28 +1,6 @@
 {
-  "functions": {
-    "api/fx/route.ts": {
-      "node": "20"
-    }
-  },
-  "rewrites": [
-    {
-      "source": "/api/fx/v1/currencies",
-      "destination": "/api/fx/route.ts"
-    },
-    {
-      "source": "/api/fx/v1/rates",
-      "destination": "/api/fx/route.ts"
-    },
-    {
-      "source": "/api/fx/v1/convert",
-      "destination": "/api/fx/route.ts"
-    }
-  ],
-  "redirects": [
-    {
-      "source": "/(.*)",
-      "destination": "/index.html",
-      "kind": "landing"
-    }
-  ]
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist"
 }

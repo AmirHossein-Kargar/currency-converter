@@ -60,9 +60,3 @@ export function formatUpdated(iso: string) {
     timeZone: 'Asia/Tehran',
   }).format(date)
 }
-
-export function flagEmoji(flag: string | undefined) {
-  if (!flag || !/^[a-z]{2}$/i.test(flag)) return ''
-  const points = [...flag.toUpperCase()].map((char) => 0x1f1e6 + char.charCodeAt(0) - 65)
-  return String.fromCodePoint(...points)
-}

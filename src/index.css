@@ -322,17 +322,8 @@ html[dir='rtl'] .chevron {
   font-weight: 700;
 }
 
-/* Currency flag emoji styling */
-.flag-emoji {
-  width: 1em;
-  height: 1em;
-  margin-right: 4px;
-  vertical-align: middle;
-  flex-shrink: 0;
-}
-
-/* SVG flag styling */
-.flag-svg img {
+/* Flag image styling */
+.flag-image img {
   width: 1em;
   height: 14px;
   object-fit: contain;

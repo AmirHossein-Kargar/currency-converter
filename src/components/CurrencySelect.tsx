@@ -1,5 +1,6 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { Currency } from '../api/types'
+import { flagSources } from '../lib/flags'
 
 type CurrencySelectProps = {
   label: string
@@ -74,7 +75,7 @@ export function CurrencySelect({
         disabled={disabled}
         onClick={() => onOpenChange(!open)}
       >
-        <Flag flag={selected.flag} code={selected.code} />
+        <Flag key={`${selected.code}:${selected.flag ?? ''}`} flag={selected.flag} code={selected.code} />
         <span className="currency-code" dir="ltr">
           {selected.code}
         </span>
@@ -123,7 +124,11 @@ export function CurrencySelect({
                       onOpenChange(false)
                     }}
                   >
-                    <Flag flag={currency.flag} code={currency.code} />
+                    <Flag
+                      key={`${currency.code}:${currency.flag ?? ''}`}
+                      flag={currency.flag}
+                      code={currency.code}
+                    />
                     <span className="menu-name">{currency.name}</span>
                     <span className="menu-code" dir="ltr">
                       {currency.code}
@@ -141,31 +146,27 @@ export function CurrencySelect({
 }
 
 function Flag({ flag, code }: { flag?: string; code: string }) {
-  const imgRef = useRef<HTMLImageElement>(null)
+  const sources = useMemo(() => flagSources({ code, flag }), [flag, code])
+  const [sourceIndex, setSourceIndex] = useState(0)
 
-  useEffect(() => {
-    if (imgRef.current) {
-      imgRef.current.onload = () => {}
-      imgRef.current.onerror = () => {}
-    }
-  }, [flag, code])
-
-  const flagSource = flag
-    ?.toLowerCase()
-    .trim()
-    ?.includes(' ')
-      ? `https://flagcdn.com/w20/${flag.trim().toLowerCase()}.svg`
-      : `https://flagcdn.com/w20/${flag?.toLowerCase()}.svg`
+  const source = sources[sourceIndex]
+  if (!source) {
+    return (
+      <span className="flag flag-fallback" aria-hidden="true">
+        {code.slice(0, 1)}
+      </span>
+    )
+  }
 
   return (
-    <span className="flag flag-svg" aria-hidden="true">
+    <span className="flag flag-image" aria-hidden="true">
       <img
-        ref={imgRef}
-        src={flagSource || 'https://flagcdn.com/w20/unknown.svg'}
-        alt={flag ? `${flag} flag` : 'flag'}
+        src={source}
+        alt=""
         width={20}
         height={14}
         loading="lazy"
+        onError={() => setSourceIndex((index) => index + 1)}
       />
     </span>
   )

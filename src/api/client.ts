@@ -27,6 +27,7 @@ async function request(path: string, signal?: AbortSignal): Promise<Envelope> {
   try {
     response = await fetch(`/api/fx/v1${path}`, {
       signal,
+      cache: 'no-store',
       headers: { Accept: 'application/json' },
     })
   } catch (error) {
@@ -42,21 +43,36 @@ async function request(path: string, signal?: AbortSignal): Promise<Envelope> {
   if (!response.ok) {
     throw new NetArzError({
       code: body?.error?.code ?? 'request_failed',
-      message: body?.error?.message ?? 'دریافت نرخ از نت‌ارز ناموفق بود.',
+      message: body?.error?.message ?? fallbackMessage(response.status),
       status: body?.error?.status ?? response.status,
     })
   }
+  if (!body) {
+    throw new NetArzError({
+      code: 'invalid_response',
+      message: 'پاسخ نامعتبر از سرویس نرخ ارز دریافت شد.',
+      status: response.status,
+    })
+  }
 
-  return body ?? {}
+  return body
 }
 
 export async function fetchCurrencies(signal?: AbortSignal): Promise<Currency[]> {
   const body = await request('/currencies', signal)
   const rows = rowsOf(body.data)
-  return rows.flatMap((row) => {
+  const currencies = rows.flatMap((row) => {
     const currency = toCurrency(row)
     return currency ? [currency] : []
   })
+  if (currencies.length === 0) {
+    throw new NetArzError({
+      code: 'invalid_response',
+      message: 'فهرست ارزها از سرویس نرخ ارز دریافت نشد.',
+      status: 502,
+    })
+  }
+  return currencies
 }
 
 export async function convertCurrency(
@@ -83,6 +99,13 @@ export async function convertCurrency(
 
 export function isAbortError(error: unknown) {
   return error instanceof DOMException && error.name === 'AbortError'
+}
+
+function fallbackMessage(status: number) {
+  if (status === 429) return 'محدودیت درخواست سرویس نرخ ارز. لطفاً کمی بعد دوباره تلاش کنید.'
+  if (status === 401 || status === 403) return 'دسترسی به سرویس نرخ ارز مجاز نیست.'
+  if (status >= 500) return 'سرویس نرخ ارز موقتاً در دسترس نیست.'
+  return 'دریافت نرخ از نت‌ارز ناموفق بود.'
 }
 
 function toCurrency(value: unknown): Currency | null {

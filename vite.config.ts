@@ -56,22 +56,39 @@ function netarzProxy(key: string | undefined): Plugin {
           Origin: appOrigin,
           Referer: `${appOrigin}/`,
         },
-        signal: AbortSignal.timeout(12_000),
+        signal: AbortSignal.timeout(8_000),
       })
       const body = await upstream.text()
+      const contentType = upstream.headers.get('content-type') ?? ''
+      const isJson =
+        contentType.toLowerCase().includes('json') ||
+        body.trimStart().startsWith('{') ||
+        body.trimStart().startsWith('[')
+      if (!isJson) {
+        sendJson(
+          res,
+          502,
+          'invalid_upstream_response',
+          'پاسخ نامعتبر از سرویس نرخ ارز دریافت شد.',
+        )
+        return
+      }
       res.statusCode = upstream.status
-      res.setHeader(
-        'Content-Type',
-        upstream.headers.get('content-type') ?? 'application/json; charset=utf-8',
-      )
+      res.setHeader('Content-Type', 'application/json; charset=utf-8')
       res.setHeader('Cache-Control', 'no-store')
+      const retryAfter = upstream.headers.get('retry-after')
+      if (retryAfter) res.setHeader('Retry-After', retryAfter)
       res.end(body)
-    } catch {
+    } catch (error) {
+      const timedOut =
+        error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError')
       sendJson(
         res,
-        502,
-        'upstream_unreachable',
-        'ارتباط با نت‌ارز برقرار نشد. اتصال را بررسی کنید و دوباره تلاش کنید.',
+        timedOut ? 504 : 502,
+        timedOut ? 'upstream_timeout' : 'upstream_unreachable',
+        timedOut
+          ? 'پاسخ سرویس نرخ ارز بیش از حد طول کشید. دوباره تلاش کنید.'
+          : 'ارتباط با نت‌ارز برقرار نشد. اتصال را بررسی کنید و دوباره تلاش کنید.',
       )
     }
   }

@@ -21,9 +21,15 @@ export function ConverterCard() {
   )
   const to = useMemo(() => findCurrency(catalog.currencies, toCode), [catalog.currencies, toCode])
 
+  const currentResult =
+    conversion.result?.from === fromCode && conversion.result?.to === toCode
+      ? conversion.result
+      : null
+  const isLoading =
+    conversion.status === 'loading' || (conversion.status === 'ready' && !currentResult)
   const resultText =
-    conversion.result && (conversion.status === 'ready' || conversion.status === 'loading')
-      ? formatMoney(conversion.result.result, conversion.result.to)
+    currentResult && (conversion.status === 'ready' || conversion.status === 'loading')
+      ? formatMoney(currentResult.result, currentResult.to)
       : '—'
 
   const swap = () => {
@@ -87,7 +93,12 @@ export function ConverterCard() {
       </div>
 
       <footer className="rate-block">
-        <RateLine from={from} to={to} rate={conversion.result?.rate} status={conversion.status} />
+        <RateLine
+          from={from}
+          to={to}
+          rate={currentResult?.rate}
+          status={isLoading ? 'loading' : conversion.status}
+        />
         <Updated meta={conversion.meta} status={conversion.status} />
         {conversion.status === 'invalid' || conversion.status === 'error' ? (
           <div className="notice notice-inline" role="alert">

@@ -34,7 +34,7 @@ export function AmountField({
   const isToman = selected.code === 'IRT' || selected.code === 'IRR'
 
   // Sanitize the input value to always use English digits
-  const sanitizedValue = sanitizeAmountInput(value)
+  const sanitizedValue = value === '—' ? value : sanitizeAmountInput(value)
 
   // For display: add Toman suffix for Iranian currencies in read-only mode
   const displayValue = readOnly && isToman
