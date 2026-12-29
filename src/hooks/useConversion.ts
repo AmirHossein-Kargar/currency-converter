@@ -49,7 +49,7 @@ export function useConversion(from: string, to: string, amountText: string): Con
 
     const controller = new AbortController()
     const timer = window.setTimeout(() => {
-      setStatus((current) => (current === 'ready' ? 'ready' : 'loading'))
+      setStatus('loading')
       setError(null)
       convertCurrency({ from, to, amount: parsed.value, side: 'mid' }, controller.signal)
         .then((payload) => {

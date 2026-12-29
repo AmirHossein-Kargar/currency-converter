@@ -7,12 +7,31 @@ export type ParsedAmount =
   | { state: 'invalid' }
   | { state: 'ok'; value: number }
 
+type NumberFormatOptions = {
+  maximumFractionDigits?: number
+  minimumFractionDigits?: number
+  maximumSignificantDigits?: number
+}
+
 export function normalizeDigits(input: string) {
   return input
     .replace(/[۰-۹]/g, (digit) => String(PERSIAN_DIGITS.indexOf(digit)))
     .replace(/[٠-٩]/g, (digit) => String(ARABIC_DIGITS.indexOf(digit)))
     .replace(/[٬،,\s]/g, '')
     .replace(/٫/g, '.')
+}
+
+export function toPersianDigits(value: string) {
+  return value.replace(/\d/g, (digit) => PERSIAN_DIGITS[Number(digit)]!)
+}
+
+export function formatPersianNumber(value: number, options: NumberFormatOptions = {}) {
+  if (!Number.isFinite(value)) return '—'
+  const formatter = new Intl.NumberFormat('en-US', {
+    useGrouping: true,
+    ...options,
+  })
+  return toPersianDigits(formatter.format(value))
 }
 
 export function sanitizeAmountInput(input: string) {
@@ -27,10 +46,23 @@ export function sanitizeAmountInput(input: string) {
   return `${whole || '0'}.${fraction}`
 }
 
+export function formatAmountInput(value: string) {
+  if (value === '' || value === '—') return value
+  const normalized = normalizeDigits(value)
+  const [wholeRaw = '', fraction] = normalized.split('.')
+  const whole = (wholeRaw || '0').replace(/^0+(?=\d)/, '')
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+  const localized = toPersianDigits(grouped)
+  if (normalized.includes('.')) {
+    return `${localized}.${toPersianDigits(fraction ?? '')}`
+  }
+  return localized
+}
+
 export function parseAmount(input: string): ParsedAmount {
   const raw = normalizeDigits(input).trim()
   if (raw === '' || raw === '.') return { state: 'empty' }
-  if (!/^\d+(\.\d+)?$/.test(raw)) return { state: 'invalid' }
+  if (!/^\d+(\.\d*)?$/.test(raw)) return { state: 'invalid' }
   const value = Number(raw)
   if (!Number.isFinite(value) || value < 0 || value > 1_000_000_000_000_000) {
     return { state: 'invalid' }
@@ -39,16 +71,25 @@ export function parseAmount(input: string): ParsedAmount {
 }
 
 export function formatMoney(value: number, code: string) {
-  const maximumFractionDigits = INTEGER_QUOTES.has(code) ? 0 : 4
-  return new Intl.NumberFormat('fa-IR', {
-    maximumFractionDigits,
-    minimumFractionDigits: 0,
-  }).format(value)
+  if (INTEGER_QUOTES.has(code)) {
+    return formatPersianNumber(value, { maximumFractionDigits: 0 })
+  }
+  if (value > 0 && value < 1) {
+    return formatPersianNumber(value, { maximumSignificantDigits: 5 })
+  }
+  return formatPersianNumber(value, { maximumFractionDigits: 4 })
 }
 
 export function formatRate(value: number, quote: string) {
-  const maximumFractionDigits = INTEGER_QUOTES.has(quote) ? (Number.isInteger(value) ? 0 : 2) : value >= 1 ? 4 : 6
-  return new Intl.NumberFormat('fa-IR', { maximumFractionDigits }).format(value)
+  if (INTEGER_QUOTES.has(quote)) {
+    return formatPersianNumber(value, {
+      maximumFractionDigits: Number.isInteger(value) ? 0 : 2,
+    })
+  }
+  if (value > 0 && value < 1) {
+    return formatPersianNumber(value, { maximumSignificantDigits: 5 })
+  }
+  return formatPersianNumber(value, { maximumFractionDigits: 4 })
 }
 
 export function formatUpdated(iso: string) {

@@ -25,7 +25,9 @@ export function CurrencySelect({
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
   const rootRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
   const searchRef = useRef<HTMLInputElement>(null)
+  const listRef = useRef<HTMLUListElement>(null)
   const onOpenChangeRef = useRef(onOpenChange)
   onOpenChangeRef.current = onOpenChange
 
@@ -38,6 +40,7 @@ export function CurrencySelect({
       (currency.nameEn ?? '').toLowerCase().includes(normalizedQuery)
     )
   })
+  const activeOption = options[active]
 
   useEffect(() => {
     if (!open) return
@@ -48,7 +51,10 @@ export function CurrencySelect({
       if (!rootRef.current?.contains(event.target as Node)) onOpenChangeRef.current(false)
     }
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onOpenChangeRef.current(false)
+      if (event.key === 'Escape') {
+        onOpenChangeRef.current(false)
+        triggerRef.current?.focus()
+      }
     }
     document.addEventListener('mousedown', onPointer)
     document.addEventListener('keydown', onKey)
@@ -63,20 +69,30 @@ export function CurrencySelect({
     setActive(0)
   }, [query])
 
+  useEffect(() => {
+    if (!open) return
+    const activeEl = listRef.current?.querySelector<HTMLElement>('.menu-option.is-active')
+    activeEl?.scrollIntoView({ block: 'nearest' })
+  }, [active, open])
+
   return (
     <div className="currency" ref={rootRef}>
       <button
+        ref={triggerRef}
         type="button"
         className="currency-trigger"
-        aria-label={label}
+        aria-label={`${label}: ${selected.name} (${selected.code})`}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={listId}
+        title={selected.name}
         disabled={disabled}
         onClick={() => onOpenChange(!open)}
       >
-        <Flag key={`${selected.code}:${selected.flag ?? ''}`} flag={selected.flag} code={selected.code} />
-        <span className="currency-code" dir="ltr">
+        <span className="trigger-flag" key={`${selected.code}:${selected.flag ?? ''}`}>
+          <Flag flag={selected.flag} code={selected.code} />
+        </span>
+        <span className="currency-code" dir="ltr" key={selected.code}>
           {selected.code}
         </span>
         <svg className="chevron" viewBox="0 0 16 16" aria-hidden="true">
@@ -86,57 +102,82 @@ export function CurrencySelect({
 
       {open ? (
         <div className="menu">
-          <input
-            ref={searchRef}
-            className="menu-search"
-            value={query}
-            placeholder="جستجوی ارز"
-            aria-label="جستجوی ارز"
-            onChange={(event) => setQuery(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'ArrowDown') {
-                event.preventDefault()
-                setActive((index) => Math.min(index + 1, Math.max(options.length - 1, 0)))
-              } else if (event.key === 'ArrowUp') {
-                event.preventDefault()
-                setActive((index) => Math.max(index - 1, 0))
-              } else if (event.key === 'Enter' && options[active]) {
-                event.preventDefault()
-                onSelect(options[active].code)
-                onOpenChange(false)
+          <div className="menu-search-wrap">
+            <svg className="menu-search-icon" viewBox="0 0 16 16" aria-hidden="true">
+              <circle cx="7" cy="7" r="4.5" />
+              <path d="M10.5 10.5L14 14" />
+            </svg>
+            <input
+              ref={searchRef}
+              className="menu-search"
+              value={query}
+              placeholder="جستجوی ارز"
+              aria-label="جستجوی ارز"
+              aria-controls={listId}
+              aria-activedescendant={
+                activeOption ? `${listId}-option-${activeOption.code}` : undefined
               }
-            }}
-          />
-          <ul className="menu-list" id={listId} role="listbox" aria-label={label}>
+              onChange={(event) => setQuery(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'ArrowDown') {
+                  event.preventDefault()
+                  setActive((index) => Math.min(index + 1, Math.max(options.length - 1, 0)))
+                } else if (event.key === 'ArrowUp') {
+                  event.preventDefault()
+                  setActive((index) => Math.max(index - 1, 0))
+                } else if (event.key === 'Enter' && activeOption) {
+                  event.preventDefault()
+                  onSelect(activeOption.code)
+                  onOpenChange(false)
+                  triggerRef.current?.focus()
+                }
+              }}
+            />
+          </div>
+          <ul className="menu-list" id={listId} role="listbox" aria-label={label} ref={listRef}>
             {options.length === 0 ? (
-              <li className="menu-empty">ارزی پیدا نشد</li>
+              <li className="menu-empty" role="presentation">
+                ارزی پیدا نشد
+              </li>
             ) : (
-              options.map((currency, index) => (
-                <li key={currency.code}>
-                  <button
-                    type="button"
+              options.map((currency, index) => {
+                const isSelected = currency.code === selected.code
+                const isActive = index === active
+                const className = `menu-option${isActive ? ' is-active' : ''}${isSelected ? ' is-selected' : ''}`
+                return (
+                  <li
+                    key={currency.code}
+                    id={`${listId}-option-${currency.code}`}
                     role="option"
-                    aria-selected={currency.code === selected.code}
-                    className={index === active ? 'menu-option is-active' : 'menu-option'}
-                    onMouseEnter={() => setActive(index)}
-                    onClick={() => {
-                      onSelect(currency.code)
-                      onOpenChange(false)
-                    }}
+                    aria-selected={isSelected}
+                    className="menu-item"
                   >
-                    <Flag
-                      key={`${currency.code}:${currency.flag ?? ''}`}
-                      flag={currency.flag}
-                      code={currency.code}
-                    />
-                    <span className="menu-name">{currency.name}</span>
-                    <span className="menu-code" dir="ltr">
-                      {currency.code}
-                    </span>
-                    {currency.proOnly ? <span className="menu-pro">پرو</span> : null}
-                  </button>
-                </li>
-              ))
+                    <button
+                      type="button"
+                      tabIndex={-1}
+                      className={className}
+                      onMouseEnter={() => setActive(index)}
+                      onClick={() => {
+                        onSelect(currency.code)
+                        onOpenChange(false)
+                        triggerRef.current?.focus()
+                      }}
+                    >
+                      <Flag flag={currency.flag} code={currency.code} />
+                      <span className="menu-name">{currency.name}</span>
+                      <span className="menu-code" dir="ltr">
+                        {currency.code}
+                      </span>
+                      {currency.proOnly ? <span className="menu-pro">پرو</span> : null}
+                      {isSelected ? (
+                        <svg className="menu-check" viewBox="0 0 16 16" aria-hidden="true">
+                          <path d="M3.5 8.5l3 3 6-6" />
+                        </svg>
+                      ) : null}
+                    </button>
+                  </li>
+                )
+              })
             )}
           </ul>
         </div>
@@ -148,7 +189,6 @@ export function CurrencySelect({
 function Flag({ flag, code }: { flag?: string; code: string }) {
   const sources = useMemo(() => flagSources({ code, flag }), [flag, code])
   const [sourceIndex, setSourceIndex] = useState(0)
-
   const source = sources[sourceIndex]
   if (!source) {
     return (
@@ -157,15 +197,16 @@ function Flag({ flag, code }: { flag?: string; code: string }) {
       </span>
     )
   }
-
   return (
     <span className="flag flag-image" aria-hidden="true">
       <img
         src={source}
         alt=""
-        width={20}
-        height={14}
-        loading="lazy"
+        width={22}
+        height={16}
+        loading="eager"
+        decoding="async"
+        draggable={false}
         onError={() => setSourceIndex((index) => index + 1)}
       />
     </span>
