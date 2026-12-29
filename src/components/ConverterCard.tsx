@@ -33,6 +33,10 @@ export function ConverterCard() {
       : '—'
   const copyValue =
     currentResult && conversion.status === 'ready' ? String(currentResult.result) : undefined
+  const effectiveRate =
+    currentResult && currentResult.amount > 0
+      ? currentResult.result / currentResult.amount
+      : currentResult?.rate
 
   const swap = () => {
     setFromCode(toCode)
@@ -106,7 +110,7 @@ export function ConverterCard() {
         <RateLine
           from={from}
           to={to}
-          rate={currentResult?.rate}
+          rate={effectiveRate}
           status={isLoading ? 'loading' : conversion.status}
         />
         <Updated meta={conversion.meta} status={conversion.status} />

@@ -274,6 +274,7 @@ button {
 
 .amount-number {
   min-width: 0;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1041,6 +1042,17 @@ button {
   .amount-input,
   .amount-output {
     font-size: 22px;
+  }
+
+  .amount-output {
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: flex-end;
+    gap: 0;
+  }
+
+  .amount-suffix {
+    line-height: 1.15;
   }
 
   .field {

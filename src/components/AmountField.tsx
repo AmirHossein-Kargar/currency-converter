@@ -75,6 +75,8 @@ export function AmountField({
   onCurrencyChange,
 }: AmountFieldProps) {
   const inputRef = useRef<HTMLInputElement>(null)
+  const outputRef = useRef<HTMLOutputElement>(null)
+  const numberRef = useRef<HTMLSpanElement>(null)
   const copyTimerRef = useRef<number | null>(null)
   const [copiedValue, setCopiedValue] = useState<string | null>(null)
 
@@ -94,6 +96,76 @@ export function AmountField({
     },
     [],
   )
+
+  useEffect(() => {
+    if (!readOnly) return
+    const output = outputRef.current
+    const number = numberRef.current
+    if (!output || !number) return
+
+    let disposed = false
+    let frame = 0
+    const fit = () => {
+      frame = 0
+      if (disposed) return
+      const baseSize = Number.parseFloat(window.getComputedStyle(output).fontSize)
+      if (!Number.isFinite(baseSize) || baseSize <= 0) return
+      number.style.fontSize = ''
+      const naturalWidth = number.scrollWidth
+      const available = number.clientWidth
+      if (available <= 0 || naturalWidth <= available) return
+      const fitted = Math.max(9, Math.floor(((baseSize * available) / naturalWidth) * 10) / 10)
+      number.style.fontSize = `${fitted}px`
+    }
+    const schedule = () => {
+      if (disposed || frame) return
+      frame = window.requestAnimationFrame(fit)
+    }
+    schedule()
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(schedule) : null
+    observer?.observe(output)
+    observer?.observe(number)
+    document.fonts?.ready.then(schedule).catch(() => {})
+    return () => {
+      disposed = true
+      if (frame) window.cancelAnimationFrame(frame)
+      observer?.disconnect()
+    }
+  }, [formattedOutput, readOnly, suffix])
+
+  useEffect(() => {
+    if (readOnly) return
+    const input = inputRef.current
+    if (!input) return
+
+    let disposed = false
+    let frame = 0
+    const fit = () => {
+      frame = 0
+      if (disposed) return
+      input.style.fontSize = ''
+      const baseSize = Number.parseFloat(window.getComputedStyle(input).fontSize)
+      if (!Number.isFinite(baseSize) || baseSize <= 0) return
+      const naturalWidth = input.scrollWidth
+      const available = input.clientWidth
+      if (available <= 0 || naturalWidth <= available) return
+      const fitted = Math.max(10, Math.floor(((baseSize * available) / naturalWidth) * 10) / 10)
+      input.style.fontSize = `${fitted}px`
+    }
+    const schedule = () => {
+      if (disposed || frame) return
+      frame = window.requestAnimationFrame(fit)
+    }
+    schedule()
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(schedule) : null
+    observer?.observe(input)
+    document.fonts?.ready.then(schedule).catch(() => {})
+    return () => {
+      disposed = true
+      if (frame) window.cancelAnimationFrame(frame)
+      observer?.disconnect()
+    }
+  }, [displayValue, readOnly])
 
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
     const raw = event.target.value
@@ -143,13 +215,19 @@ export function AmountField({
         </div>
         {readOnly ? (
           <output
+            ref={outputRef}
             className="amount-output"
             dir="ltr"
             aria-live="polite"
             aria-label={label}
             aria-busy={pending}
           >
-            <span key={formattedOutput} className="amount-number" title={formattedOutput}>
+            <span
+              ref={numberRef}
+              key={formattedOutput}
+              className="amount-number"
+              title={formattedOutput}
+            >
               {formattedOutput}
             </span>
             {suffix ? (
